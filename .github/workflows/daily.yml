@@ -2,38 +2,28 @@ name: DSE Daily Rolling Alert
 
 on:
   schedule:
-    # বাংলাদেশ সময় বিকেল ৩:০০টা (UTC 09:00), রবি থেকে বৃহস্পতি (0-4)
     - cron: '0 9 * * 0-4'
-  workflow_dispatch: # ম্যানুয়ালি টেস্ট রান করার বাটন
+  workflow_dispatch:
 
 permissions:
-  contents: write # হিস্ট্রি ফাইল সেভ রাখার অনুমতি
+  contents: write
 
 jobs:
   run-tracker:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-
-      - name: Install libraries
-        run: pip install requests beautifulsoup4 pandas
-
-      - name: Run DSE Tracker
-        env:
+      - run: pip install requests beautifulsoup4 pandas
+      - env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python tracker.py
-
-      - name: Save History Log
-        run: |
+      - run: |
           git config --global user.name "GitHub Action"
           git config --global user.email "action@github.com"
           git add history.csv || true
-          git commit -m "Update daily history" || exit 0
+          git commit -m "Update history" || exit 0
           git push
