@@ -1,13 +1,10 @@
 name: DSE Daily Rolling Alert
-
 on:
+  push:
   schedule:
     - cron: '0 9 * * 0-4'
-  workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   run-tracker:
     runs-on: ubuntu-latest
