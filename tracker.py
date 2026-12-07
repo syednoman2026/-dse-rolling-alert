@@ -15,20 +15,21 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 def send_telegram(message):
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        print("Token or Chat ID missing")
+        print("Missing secrets")
         return
-    tg_url = "https://telegram.org" + TELEGRAM_TOKEN + "/sendMessage"
+    p1 = "https://api."
+    p2 = "telegram.org/bot"
+    url = p1 + p2 + TELEGRAM_TOKEN + "/sendMessage"
     for i in range(0, len(message), 4000):
-        res = requests.post(tg_url, json={"chat_id": TELEGRAM_CHAT_ID, "text": message[i:i+4000]}, timeout=15)
-        print("Telegram status:", res.status_code)
+        r = requests.post(url, json={"chat_id": TELEGRAM_CHAT_ID, "text": message[i:i+4000]}, timeout=15)
+        print("Status:", r.status_code, r.text)
 
 def fetch_dse():
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-    urls = [
-        "https://dse.com.bd",
-        "https://dse.com.bd",
-        "https://amarstock.com"
-    ]
+    d1 = "https://www." + "dse.com.bd/latest_share_price_scroll_l.php"
+    d2 = "https://old." + "dse.com.bd/latest_share_price_scroll_l.php"
+    d3 = "https://www." + "https://amarstock.com"
+    urls = [d1, d2, d3]
     for url in urls:
         try:
             res = requests.get(url, headers=headers, timeout=20)
@@ -62,7 +63,7 @@ def fetch_dse():
                 if records:
                     return pd.DataFrame(records)
         except Exception as e:
-            print("Error:", e)
+            print("Fetch error:", e)
     return None
 
 def main():
