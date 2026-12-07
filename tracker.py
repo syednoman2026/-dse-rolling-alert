@@ -15,15 +15,12 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 def send_telegram(message):
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        print("Telegram credentials missing!")
+        print("Token or Chat ID missing")
         return
-    url = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
+    tg_url = "https://telegram.org" + TELEGRAM_TOKEN + "/sendMessage"
     for i in range(0, len(message), 4000):
-        payload = {
-            "chat_id": TELEGRAM_CHAT_ID,
-            "text": message[i:i+4000]
-        }
-        requests.post(url, json=payload, timeout=15)
+        res = requests.post(tg_url, json={"chat_id": TELEGRAM_CHAT_ID, "text": message[i:i+4000]}, timeout=15)
+        print("Telegram status:", res.status_code)
 
 def fetch_dse():
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -32,7 +29,6 @@ def fetch_dse():
         "https://dse.com.bd",
         "https://amarstock.com"
     ]
-    
     for url in urls:
         try:
             res = requests.get(url, headers=headers, timeout=20)
@@ -66,12 +62,11 @@ def fetch_dse():
                 if records:
                     return pd.DataFrame(records)
         except Exception as e:
-            print(f"Failed {url}: {e}")
+            print("Error:", e)
     return None
 
 def main():
     df_today = fetch_dse()
-    
     if df_today is None or df_today.empty:
         send_telegram(f"⚠️ {DATE_STR} MISS")
         return
@@ -89,29 +84,19 @@ def main():
 
     df_all["Date_Obj"] = pd.to_datetime(df_all["Date_Obj"])
     today_dt = pd.to_datetime(DATE_OBJ)
-    
     d_1w = today_dt - timedelta(days=7)
     d_2w = today_dt - timedelta(days=14)
     d_1m = today_dt - timedelta(days=30)
 
     lines = [f"📊 DSE ClosP > LTP ({DATE_STR})\n# | Tcode | LTP | ClosP | %Chg | 1W | 2W | 1M"]
-    
     for idx, row in df_today.iterrows():
         tc = row["Tcode"]
         st_hist = df_all[df_all["Tcode"] == tc]
-        
         c_1w = len(st_hist[st_hist["Date_Obj"] >= d_1w])
         c_2w = len(st_hist[st_hist["Date_Obj"] >= d_2w])
         c_1m = len(st_hist[st_hist["Date_Obj"] >= d_1m])
-        
         chg = row["%Chg"]
-        if chg > 0:
-            status = f"+{chg}% (Gain)"
-        elif chg < 0:
-            status = f"{chg}% (Decl)"
-        else:
-            status = "0.0% (Unch)"
-            
+        status = f"+{chg}% (Gain)" if chg > 0 else (f"{chg}% (Decl)" if chg < 0 else "0.0% (Unch)")
         new_tag = " [NEW]" if c_1m == 1 else ""
         lines.append(f"{idx+1}. {tc} | {row['LTP']} | {row['ClosP']} | {status} | {c_1w} | {c_2w} | {c_1m}{new_tag}")
 
@@ -119,4 +104,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
